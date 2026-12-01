@@ -143,6 +143,20 @@ They apply to every user at once and need no restart. Switched off:
 
 Start values: `DUCK_ASSISTANT`, `DUCK_FRAUD_AGENT`, `DUCK_AGENTS_TAB` (`on` or `off`, default `on`). A restart goes back to them (`web/DemoFeatures`).
 
+A fourth switch, **RAG**, is for longer sessions and workshops and starts **off** (`DUCK_RAG=on` to start with it on). See "RAG: the Assistant reads the policy documents".
+
+## RAG: the Assistant reads the policy documents
+
+With the **RAG** switch on, every question on the Assistant page first goes to the policy documents in `src/main/resources/rag-docs` (general terms, vet care, physiotherapy, liability and coop, premiums, claims process; invented for the demo). The best fitting excerpts are put in front of the question, and the model in `llm.env` writes the answer, so it works with every provider (Ollama, Claude, OpenAI format). The tools stay available: *"Is Sir Quacksalot's second hook claim a duplicate, and what happens to duplicates?"* uses a tool for the claims and the documents for the rule. Under each answer, **📄 Policy documents** shows the excerpts with their similarity score.
+
+- **Library:** the Easy RAG CDI extension [jakarta-rag](https://github.com/HanSolo/jakarta-rag) (`rag-cdi-core`, `rag-cdi-easy`, LangChain4j 1.18.1). Its CDI extension registers the embedding model, the in-memory store, the ingestor and the `ContentRetriever`; `rag/PolicyDocuments` only injects them. langchain4j-cdi is not needed: the answer goes through the app's own model client, not through a LangChain4j chat model.
+- **No embedding model to pull:** the embeddings are computed inside the application with all-MiniLM-L6-v2 (ONNX). Ollama needs nothing extra, and Claude (which has no embeddings API) works too.
+- **Nothing runs while the switch is off:** `rag.ingest.on-startup=false`, and the documents are read the first time the switch is on (a few seconds). The status line on the Assistant page shows "Policy documents ready".
+- **Own documents:** `DUCK_RAG_DOCS=/path/to/folder` (Markdown and text) instead of the bundled ones, for example mounted into the container in a workshop.
+- **Tuning** (`META-INF/microprofile-config.properties`, or environment variables such as `RAG_MIN_SCORE`): `rag.max-results=3`, `rag.segment.size=300`, `rag.min-score=0.70`. All documents are about ducks, so even unrelated questions score about 0.55 to 0.69; 0.70 keeps the excerpts away from questions like "Which ducks does Anna Keller have?". The price: a few relevant questions fall below it ("Is there an excess?" finds the physiotherapy rule at 0.71 but not the vet care excess at 0.69). That is a good workshop exercise. Measure again with your own documents.
+- **Known limits:** the WAR grows by about 190 MB (ONNX runtime and the model). A **redeploy without a server restart** fails with "Native library ... already loaded in another classloader" (the documents can't be read; the Assistant still answers without them): restart the server after a redeploy. The Docker image is deployed once at start, so it is not affected.
+- **Build:** jakarta-rag is not on Maven Central yet. The `Dockerfile` builds it from GitHub at a fixed commit. Locally, run `mvn install -pl rag-cdi-core,rag-cdi-easy -am -DskipTests` in a clone of jakarta-rag once before `mvn package`.
+
 ## Configuring the model (`llm.env`)
 
 The model settings are not in the code. `llm.env` (next to `compose.yaml`, template: `llm.env.example`) is loaded by Docker Compose into the container's environment (`env_file`), at every start.
@@ -160,6 +174,8 @@ That also works without Docker: set the same names as environment variables or `
 | `ANTHROPIC_MAX_TOKENS`, `AGENT_MAX_ROUNDS` | optional limits of the Assistant | 1024, 8 |
 | `DUCKCLINIC_MCP_URL`, `DUCK_CONFIRM_WRITES`, `MCP_SELF_URL` | see `compose.yaml` | |
 | `DUCK_ASSISTANT`, `DUCK_FRAUD_AGENT`, `DUCK_AGENTS_TAB` | start value of the demo switches, `on` or `off` | `on` |
+| `DUCK_RAG` | start value of the RAG switch, `on` or `off` | `off` |
+| `DUCK_RAG_DOCS` | folder with your own policy documents for RAG | the bundled ones |
 
 The older `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` still work for the Assistant.
 

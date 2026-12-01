@@ -15,6 +15,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <failOnMissingWebXml>false</failOnMissingWebXml>
         <jakartaee.version>11.0.0</jakartaee.version>
+        <!-- Easy RAG CDI extension (https://github.com/HanSolo/jakarta-rag), not on Maven Central yet: the Dockerfile builds it from GitHub, locally run "mvn install -pl rag-cdi-core,rag-cdi-easy -am" in jakarta-rag -->
+        <jakarta-rag.version>0.1.0-SNAPSHOT</jakarta-rag.version>
     </properties>
 
     <dependencies>
@@ -65,6 +67,12 @@
                     <artifactId>parsson</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <!-- RAG demo switch (rag/PolicyDocuments): in-memory store, in-process embedding model (all-MiniLM-L6-v2) and LangChain4j. Nothing of it runs while the switch is off. -->
+        <dependency>
+            <groupId>eu.hansolo.rag</groupId>
+            <artifactId>rag-cdi-easy</artifactId>
+            <version>${jakarta-rag.version}</version>
         </dependency>
     </dependencies>
 

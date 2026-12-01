@@ -39,6 +39,7 @@ final class ChatRun implements AgentLoop.Listener {
     private volatile String           error;
     private volatile AgentLoop.Answer answer;
     private volatile Pending          pending;
+    private volatile List<String>     excerpts = List.of();
 
 
     ChatRun(final String question) {
@@ -104,7 +105,11 @@ final class ChatRun implements AgentLoop.Listener {
         done  = true;
     }
 
+    /** The policy document excerpts (RAG switch) that go to the model with the question. */
+    void excerpts(final List<String> lines) { excerpts = List.copyOf(lines); }
+
     String question() { return question; }
+    List<String> excerpts() { return excerpts; }
     synchronized String live() { return live.toString(); }
     List<String> tools() { synchronized (tools) { return List.copyOf(tools); } }
     boolean isDone() { return done; }

@@ -1,0 +1,6 @@
+general-terms.md
+vet-care.md
+physiotherapy.md
+liability-and-coop.md
+premiums.md
+claims-process.md

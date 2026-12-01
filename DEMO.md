@@ -194,6 +194,18 @@ Grey lines are what an agent considered (thoughts and rules). Coloured edges sho
 
 *Under the hood:* `agent/PreauthAgent` (Jakarta Agentic AI, same pattern as `ClaimFraudAgent`), `mcp/PartnerTools` (the tools the clinics' agents call), `agent/PreauthPolicy` and `resources/policies/insurer-agent-policy.md` (limits in code and in words), `security/AgentAccess` (role AGENT for the clinics' agents), `rest/AgentResource` and `app/agents.xhtml` (the page).
 
+## 11. Optional, workshop: the Assistant reads the policy documents (RAG, 5 minutes)
+
+Needs only DuckInsurance and the model. Log in as `admin`, switch on **RAG** at the bottom of the sidebar (it starts off) and open the **Assistant**. The third status line says "Policy documents ready" after a few seconds (press *Check again*).
+
+1. Ask *Does the vet care policy pay for physiotherapy?* The answer comes from `physiotherapy.md`. Open **📄 Policy documents** under the answer: the excerpts and their scores. Nothing was pulled for this: the embeddings are computed inside the Jakarta EE application.
+2. Ask *Why does a Mandarin duck cost more to insure?* (`premiums.md`, the same numbers as the code in `PremiumCalculator`). Then *What would a Pond liability policy for 50000 euro cost for Ducky McDuckface?*: the tool computes it, the documents explain it (350 EUR).
+3. Ask *Which ducks does Anna Keller have?* No excerpt is good enough, the model only uses the tools. This is `rag.min-score` at work.
+4. Combine both: *Is Sir Quacksalot's second hook claim a duplicate, and what happens to duplicates?* The claims come from a tool, the rule from `claims-process.md`.
+5. Switch RAG off and ask question 1 again: the model guesses.
+
+*Under the hood:* `rag/PolicyDocuments` (injects the beans of the Easy RAG CDI extension jakarta-rag), `src/main/resources/rag-docs/`, `rag.*` in `microprofile-config.properties`.
+
 ---
 
 ## Cheat sheet

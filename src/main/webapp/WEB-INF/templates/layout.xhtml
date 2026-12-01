@@ -40,6 +40,7 @@
                     <h:commandLink id="assistant" action="#{demoFeatures.toggleAssistant}" styleClass="#{demoFeatures.assistant ? 'on' : 'off'}" title="Assistant page: click to switch #{demoFeatures.assistant ? 'off' : 'on'}">AI</h:commandLink>
                     <h:commandLink id="fraud" action="#{demoFeatures.toggleFraudAgent}" styleClass="#{demoFeatures.fraudAgent ? 'on' : 'off'}" title="Fraud agent: click to switch #{demoFeatures.fraudAgent ? 'off' : 'on'}">Fraud</h:commandLink>
                     <h:commandLink id="agents" action="#{demoFeatures.toggleAgentsTab}" styleClass="#{demoFeatures.agentsTab ? 'on' : 'off'}" title="Agents page: click to switch #{demoFeatures.agentsTab ? 'off' : 'on'}">A2A</h:commandLink>
+                    <h:commandLink id="rag" action="#{demoFeatures.toggleRag}" styleClass="#{demoFeatures.rag ? 'on' : 'off'}" title="Assistant answers from the policy documents (RAG): click to switch #{demoFeatures.rag ? 'off' : 'on'}">RAG</h:commandLink>
                 </h:form>
                 <div class="runtime">
                     <span>#{runtimeInfo.server}</span>

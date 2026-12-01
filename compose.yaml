@@ -28,3 +28,5 @@ services:
       WEATHER_MCP_URL: https://open-meteo.caseyjhand.com/mcp
       # Ask the user before a tool changes data: if-supported (default), always, off
       DUCK_CONFIRM_WRITES: if-supported
+      # RAG demo switch: the Assistant answers from the policy documents. Off unless set to "on" (for workshops)
+      DUCK_RAG: "off"

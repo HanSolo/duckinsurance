@@ -1,7 +1,9 @@
 package eu.hansolo.duckinsurance.chat;
 
 import eu.hansolo.duckinsurance.config.AppConfig;
+import eu.hansolo.duckinsurance.rag.PolicyDocuments;
 import eu.hansolo.duckinsurance.security.InternalTokens;
+import eu.hansolo.duckinsurance.web.DemoFeatures;
 import eu.hansolo.mcp.client.Elicitation;
 import eu.hansolo.mcp.client.McpClient;
 import jakarta.annotation.PostConstruct;
@@ -35,18 +37,26 @@ public class ChatBean implements Serializable {
         private final String       role;
         private final String       text;
         private final List<String> tools;
+        private final List<String> excerpts;
 
 
         public Line(String role, String text, List<String> tools) {
+            this(role, text, tools, List.of());
+        }
+
+        /** @param excerpts the policy document excerpts the model was given (RAG switch), one line each */
+        public Line(String role, String text, List<String> tools, List<String> excerpts) {
             this.role = role;
             this.text = text;
             this.tools = tools;
+            this.excerpts = excerpts;
         }
 
 
         public String getRole() { return role; }
         public String getText() { return text; }
         public List<String> getTools() { return tools; }
+        public List<String> getExcerpts() { return excerpts; }
     }
 
     /** What the background thread needs from the web request, captured on the request thread. */
@@ -55,6 +65,8 @@ public class ChatBean implements Serializable {
 
     @Inject
     private       InternalTokens tokens;
+    @Inject
+    private       PolicyDocuments policyDocuments;
     private final List<Line>     lines      = new ArrayList<>();
     private final List<String[]> history    = new ArrayList<>();
     private       String         input;
@@ -71,6 +83,7 @@ public class ChatBean implements Serializable {
         ModelCheck.Result model = ModelCheck.run();
         modelState = model.state();
         modelText = model.text();
+        if (DemoFeatures.ragOn()) policyDocuments.load();
         try {
             int count = client(context(), null).tools().size();
             mcpState = "ok";
@@ -89,11 +102,14 @@ public class ChatBean implements Serializable {
         Context          context = context();
         List<JsonObject> earlier = historyAsJson();
         ChatRun          current = new ChatRun(question);
+        boolean          rag     = DemoFeatures.ragOn();
         run = current;
         Thread.ofVirtual().name("duck-chat").start(() -> {
             try {
+                // RAG switch on: the question goes to the model with the best fitting excerpts of the policy documents in front of it (rag/PolicyDocuments)
+                String prompt = rag ? withExcerpts(question, current) : question;
                 AgentLoop loop = new AgentLoop(LlmSettings.create(), new McpToolBackend(client(context, current::ask)), LlmSettings.maxRounds());
-                current.finish(loop.run(earlier, question, current));
+                current.finish(loop.run(earlier, prompt, current));
             } catch (RuntimeException e) {
                 current.fail(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }
@@ -113,7 +129,7 @@ public class ChatBean implements Serializable {
             AgentLoop.Answer answer = current.answer();
             List<String> tools = answer.calls().stream().map(c -> c.name() + c.arguments() + (c.isError() ? " failed: " : " -> ") + shorten(c.result())).toList();
             String text = answer.text().isBlank() ? "(no answer)" : answer.text();
-            lines.add(new Line("assistant", text, tools));
+            lines.add(new Line("assistant", text, tools, current.excerpts()));
             history.add(new String[]{"user", current.question()});
             history.add(new String[]{"assistant", text});
         }
@@ -136,6 +152,19 @@ public class ChatBean implements Serializable {
         run = null;
         lines.clear();
         history.clear();
+    }
+
+    /** The excerpts for the question, shown with the answer. If the documents can not be used, the question goes to the model without them and the answer says why. */
+    private String withExcerpts(String question, ChatRun current) {
+        try {
+            List<PolicyDocuments.Excerpt> excerpts = policyDocuments.search(question);
+            current.excerpts(excerpts.isEmpty() ? List.of("No excerpt of the policy documents fits this question well enough (rag.min-score), so the model got the question alone.")
+                                                : excerpts.stream().map(e -> e.label() + ": " + shorten(e.text())).toList());
+            return PolicyDocuments.augment(question, excerpts);
+        } catch (RuntimeException e) {
+            current.excerpts(List.of("✗ " + e.getMessage()));
+            return question;
+        }
     }
 
     private Context context() {
@@ -172,6 +201,10 @@ public class ChatBean implements Serializable {
     public String getMcpState() { return mcpState; }
     public String getMcpText() { return mcpText; }
     public String getModel() { return LlmSettings.model(); }
+    public boolean isRag() { return DemoFeatures.ragOn(); }
+    public String getRagState() { return policyDocuments.state(); }
+    public String getRagText() { return policyDocuments.text(); }
+    public List<String> getLiveExcerpts() { return run == null ? List.of() : run.excerpts(); }
     public List<Line> getLines() { return lines; }
     public String getInput() { return input; }
     public void setInput(String input) { this.input = input; }

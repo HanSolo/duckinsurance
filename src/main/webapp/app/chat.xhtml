@@ -9,7 +9,7 @@
     <ui:define name="title">Assistant</ui:define>
     <ui:define name="heading">Assistant</ui:define>
     <ui:define name="specs">
-        <span>MCP client</span><span>MCP server</span><span>#{chatBean.model}</span>
+        <span>MCP client</span><span>MCP server</span><span>#{chatBean.model}</span><ui:fragment rendered="#{chatBean.rag}"><span>RAG</span></ui:fragment>
     </ui:define>
 
     <ui:define name="content">
@@ -21,12 +21,14 @@
                 <h:panelGroup id="status" layout="block" styleClass="chat-status">
                     <span class="dot #{chatBean.modelState}"></span><span class="muted">#{chatBean.modelText}</span><br/>
                     <span class="dot #{chatBean.mcpState}"></span><span class="muted">#{chatBean.mcpText}</span>
+                    <h:panelGroup rendered="#{chatBean.rag}"><br/><span class="dot #{chatBean.ragState}"></span><span class="muted">#{chatBean.ragText}</span></h:panelGroup>
                     <h:commandButton value="Check again" styleClass="btn ghost small" disabled="#{chatBean.running}">
                         <f:ajax listener="#{chatBean.check}" execute="@this" render="status"/>
                     </h:commandButton>
                 </h:panelGroup>
 
                 <h:panelGroup id="log" layout="block" styleClass="chat-log">
+                    <h:panelGroup rendered="#{empty chatBean.lines and not chatBean.running and chatBean.rag}"><p class="muted">The assistant also reads the DuckInsurance policy documents. Try: <em>Does the vet care policy pay for physiotherapy?</em>, <em>Why does a Mandarin duck cost more to insure?</em> or <em>Is Sir Quacksalot's second hook claim a duplicate, and what happens to duplicates?</em></p></h:panelGroup>
                     <h:panelGroup rendered="#{empty chatBean.lines and not chatBean.running}"><p class="muted">Ask about owners, ducks, policies or claims. Try: <em>Which ducks does Anna Keller have?</em> or <em>What would a Pond liability policy for 50000 euro cost for Ducky McDuckface?</em></p></h:panelGroup>
                     <ui:repeat value="#{chatBean.lines}" var="l">
                         <div class="bubble #{l.role}">
@@ -37,12 +39,18 @@
                                     <ui:repeat value="#{l.tools}" var="t"><div class="mono muted">#{t}</div></ui:repeat>
                                 </details>
                             </h:panelGroup>
+                            <h:panelGroup rendered="#{not empty l.excerpts}">
+                                <details class="tool-calls rag-excerpts"><summary>📄 Policy documents</summary>
+                                    <ui:repeat value="#{l.excerpts}" var="x"><div class="mono muted">#{x}</div></ui:repeat>
+                                </details>
+                            </h:panelGroup>
                         </div>
                     </ui:repeat>
 
                     <h:panelGroup rendered="#{chatBean.running}">
                         <div class="bubble assistant live">
                             <div class="who-line">Assistant</div>
+                            <ui:repeat value="#{chatBean.liveExcerpts}" var="x"><div class="mono muted tool-line">📄 #{x}</div></ui:repeat>
                             <div class="text">#{empty chatBean.live ? 'Thinking…' : chatBean.live}</div>
                             <ui:repeat value="#{chatBean.liveTools}" var="t"><div class="mono muted tool-line">#{t}</div></ui:repeat>
                         </div>
@@ -57,7 +65,7 @@
                         <script>window.duckPoll();</script>
                     </h:panelGroup>
                 </h:panelGroup>
-                <h:commandButton id="pollBtn" value="poll" style="display:none"><f:ajax listener="#{chatBean.poll}" execute="@this" render="log input-row"/></h:commandButton>
+                <h:commandButton id="pollBtn" value="poll" style="display:none"><f:ajax listener="#{chatBean.poll}" execute="@this" render="status log input-row"/></h:commandButton>
 
                 <h:panelGroup id="input-row" layout="block" styleClass="chat-input-row">
                     <h:inputText id="question" value="#{chatBean.input}" styleClass="chat-input" disabled="#{chatBean.running}" p:placeholder="Ask the assistant…" p:autocomplete="off" p:autofocus="autofocus"/>
