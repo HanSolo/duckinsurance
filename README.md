@@ -108,7 +108,7 @@ If Ollama runs on the host instead of in Docker, nothing changes (default `http:
 ## Fraud agent (Jakarta Agentic AI, draft)
 
 Vet-care and physiotherapy claims are checked against the **DuckClinic** and the **Duck Physical Therapy Clinic** by an agent written to the draft [Jakarta Agentic AI 1.0 (milestone 1)](https://jakarta.ee/specifications/agentic-ai/1.0/) model: `agent/ClaimFraudAgent` is a CDI bean annotated `@Agent`.
-New claims first get the quick rule-based check. The agent runs per claim, when you press **Check** in the claims list (`agent/AgentCheck`, in the background; press Refresh afterwards). A CDI event (`ClaimCheckRequest`) starts the workflow: `@Trigger` -> `@Action` (reads the duck's visits from the clinic's MCP server through `agent/ClinicClient`, the MCP client library)
+New claims first get the quick rule-based check. The agent runs per claim, when you press **Check** in the claims list (`agent/AgentCheck`, in the background; the claims page polls every 3 seconds while a check is running and reloads the list once the result is in). A CDI event (`ClaimCheckRequest`) starts the workflow: `@Trigger` -> `@Action` (reads the duck's visits from the clinic's MCP server through `agent/ClinicClient`, the MCP client library)
 -> `@Decision` (the language model, injected as `LargeLanguageModel`, compares claim and visits and answers with a score and a reason) -> `@Outcome` (stores both on the claim and moves it to review).
 `@HandleException` notes a failure on the claim, which keeps its rule-based score. The Check button only appears for open vet-care claims; other claim types always use the rule-based check.
 

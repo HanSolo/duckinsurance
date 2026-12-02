@@ -35,12 +35,17 @@
                         </h:selectOneMenu>
                     </label>
                     <h:panelGroup rendered="#{claimsBean.adjuster}">
-                        <label>Decision note<h:inputText value="#{claimsBean.note}" p:placeholder="Optional note for approve / reject"/></label>
+                        <label>Decision note<h:inputText id="note" value="#{claimsBean.note}" p:placeholder="Optional note for approve / reject"/></label>
                     </h:panelGroup>
                     <h:commandButton value="Refresh" styleClass="btn ghost">
                         <f:ajax listener="#{claimsBean.load}" render="@form"/>
                     </h:commandButton>
+                    <h:panelGroup id="autoRefresh" layout="block" styleClass="auto-refresh" p:data-pending="#{claimsBean.pending}" p:data-changed="#{claimsBean.changed}">
+                        <ui:fragment rendered="#{claimsBean.pending}"><span class="dot warn pulse"></span><span class="muted auto-refresh-text">Waiting for the fraud agent, the list updates by itself</span></ui:fragment>
+                    </h:panelGroup>
                 </div>
+                <h:commandScript name="duckClaimsPoll" action="#{claimsBean.poll}" execute="@this" render="autoRefresh" onevent="duckClaimsPollEvent"/>
+                <h:commandScript name="duckClaimsReload" action="#{claimsBean.load}" execute="@this" render="@form" onevent="duckClaimsReloadEvent"/>
                 <table class="grid">
                     <tr><th>Number</th><th>Policy</th><th>Duck (owner)</th><th>Vet</th><th>Description</th><th>Amount</th><th>Fraud risk</th><th>Status</th><th></th></tr>
                     <ui:repeat value="#{claimsBean.claims}" var="c">
@@ -52,7 +57,7 @@
                             <td>#{c.description}<h:panelGroup rendered="#{c.decisionNote != null}"><div class="muted note">#{c.decidedBy}: #{c.decisionNote}</div></h:panelGroup></td>
                             <td class="mono"><h:outputText value="#{c.amount}"><f:convertNumber pattern="€#,##0.00"/></h:outputText></td>
                             <td>
-                                <h:panelGroup rendered="#{c.fraudScore != null}"><span class="meter risk-#{c.fraudScore ge 60 ? 'high' : (c.fraudScore ge 30 ? 'mid' : 'low')}"><i style="width: #{c.fraudScore}%"></i></span> <span class="mono">#{c.fraudScore}</span><h:panelGroup rendered="#{c.fraudReason != null and not claimsBean.collapsible(c)}"><div class="muted note">#{claimsBean.reason(c)}</div></h:panelGroup><h:panelGroup rendered="#{claimsBean.collapsible(c)}"><details class="check-result">
+                                <h:panelGroup rendered="#{c.fraudScore != null}"><span class="meter risk-#{c.fraudScore ge 60 ? 'high' : (c.fraudScore ge 30 ? 'mid' : 'low')}"><i style="width: #{c.fraudScore}%"></i></span> <span class="mono">#{c.fraudScore}</span><h:panelGroup rendered="#{c.fraudReason != null and not claimsBean.collapsible(c)}"><div class="muted note">#{claimsBean.reason(c)}</div></h:panelGroup><h:panelGroup rendered="#{claimsBean.collapsible(c)}"><details class="check-result" data-claim="#{c.claimNumber}">
                                     <summary class="muted note">#{claimsBean.shortReason(c)} <span class="trail-count">#{claimsBean.trailSummary(c)}</span></summary>
                                     <div class="check-body"><div class="note">#{claimsBean.fullReason(c)}</div>
                                     <ui:fragment rendered="#{claimsBean.trail(c) != null}"><div class="trail">
@@ -82,6 +87,99 @@
                 </table>
             </section>
         </h:form>
+
+        <script>
+            //<![CDATA[
+            // Auto-refresh: while a claim waits for the fraud agent, ask the server every few seconds whether the list
+            // changed (a tiny request that only re-renders the hint). Only on a change is the list reloaded, and an open
+            // check-result panel, the typed decision note and the focus are put back afterwards.
+            (function () {
+                var EVERY_MS = 3000, GIVE_UP_MS = 15 * 60 * 1000;
+                var timer = null, since = null, kept = null, busy = false;
+
+                function hint() { return document.getElementById('list:autoRefresh'); }
+
+                function schedule() {
+                    clearTimeout(timer); timer = null;
+                    var h = hint();
+                    if (!h || h.getAttribute('data-pending') !== 'true') { since = null; return; }
+                    if (since === null) since = Date.now();
+                    if (Date.now() - since > GIVE_UP_MS) { stop('Stopped updating after 15 minutes, press Refresh'); return; }
+                    timer = setTimeout(tick, EVERY_MS);
+                }
+
+                function tick() {
+                    timer = null;
+                    if (document.hidden) { timer = setTimeout(tick, EVERY_MS); return; } // no requests from a background tab
+                    busy = true;
+                    window.duckClaimsPoll();
+                }
+
+                function stop(text) {
+                    clearTimeout(timer); timer = null; busy = false;
+                    var t = document.querySelector('#list\\:autoRefresh .auto-refresh-text');
+                    if (t) t.textContent = text;
+                    var d = document.querySelector('#list\\:autoRefresh .dot');
+                    if (d) d.classList.remove('pulse');
+                }
+
+                function keep() {
+                    var note = document.getElementById('list:note'), a = document.activeElement;
+                    kept = {
+                        open: Array.prototype.map.call(document.querySelectorAll('#list details.check-result[open]'), function (d) { return d.getAttribute('data-claim'); }),
+                        scroll: Array.prototype.map.call(document.querySelectorAll('#list details.check-result[open] .check-body'), function (b) { return b.scrollTop; }),
+                        note: note ? note.value : null,
+                        focus: a && a.id ? a.id : null,
+                        caret: a && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null
+                    };
+                }
+
+                function putBack() {
+                    if (!kept) return;
+                    kept.open.forEach(function (claim, i) {
+                        var d = document.querySelector('#list details.check-result[data-claim="' + claim + '"]');
+                        if (!d) return;
+                        d.open = true;
+                        var b = d.querySelector('.check-body');
+                        if (b) b.scrollTop = kept.scroll[i] || 0;
+                    });
+                    var note = document.getElementById('list:note');
+                    if (note && kept.note !== null) note.value = kept.note;
+                    if (kept.focus) {
+                        var f = document.getElementById(kept.focus);
+                        if (f) { f.focus(); if (kept.caret && f.setSelectionRange) try { f.setSelectionRange(kept.caret[0], kept.caret[1]); } catch (e) { } }
+                    }
+                    kept = null;
+                }
+
+                // The "... updates by itself" message at the top is out of date once the result is in
+                function dropWaitingMessage() {
+                    Array.prototype.forEach.call(document.querySelectorAll('.messages li'), function (li) {
+                        if (li.textContent.indexOf('updates by itself') >= 0) li.parentNode.removeChild(li);
+                    });
+                }
+
+                window.duckClaimsPollEvent = function (data) {
+                    if (data.status !== 'success') return;
+                    var h = hint();
+                    if (h && h.getAttribute('data-changed') === 'true') window.duckClaimsReload(); else { busy = false; schedule(); }
+                };
+
+                window.duckClaimsReloadEvent = function (data) {
+                    if (data.status === 'begin') keep();
+                    else if (data.status === 'success') { busy = false; putBack(); dropWaitingMessage(); schedule(); }
+                };
+
+                // Refresh button, status filter: they re-render the list too, so (re)start or stop polling afterwards.
+                faces.ajax.addOnEvent(function (data) {
+                    if (data.status === 'success') setTimeout(function () { if (!timer && !busy) schedule(); }, 0);
+                });
+                faces.ajax.addOnError(function () { stop('Stopped updating (the server did not answer), press Refresh'); });
+
+                schedule();
+            })();
+            //]]>
+        </script>
 
         <section class="card">
             <h2>Submit a claim</h2>

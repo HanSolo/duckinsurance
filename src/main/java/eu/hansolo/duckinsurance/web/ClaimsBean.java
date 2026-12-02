@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Named
 @ViewScoped
@@ -61,6 +62,8 @@ public class ClaimsBean implements Serializable {
     private String            description;
     private BigDecimal        amount;
     private LocalDate         incidentDate;
+    private String            shownSignature;
+    private boolean           changed;
 
 
     @PostConstruct
@@ -73,10 +76,41 @@ public class ClaimsBean implements Serializable {
         vets = vetService.list();
         vets.forEach(v -> vetsById.put(v.getId(), v));
         customerService.list(null).forEach(c -> owners.put(c.getId(), c.getFullName()));
+        shownSignature = signature(claims);
+        changed = false;
+    }
+
+    // ---- auto-refresh: while a check runs, the page asks every few seconds whether the list changed ----
+
+    /** True while a claim in the list waits for the fraud agent (or for its first score); the page polls only then. */
+    public boolean isPending() {
+        return claims != null && claims.stream().anyMatch(ClaimsBean::waiting);
+    }
+
+    private static boolean waiting(Claim claim) {
+        return ClaimService.CHECKING.equals(claim.getFraudReason()) || (claim.getFraudScore() == null && claim.getStatus().isOpen());
+    }
+
+    /** Cheap check from the page's poll: did anything in the list change since it was shown? Leaves the shown list alone. */
+    public void poll() {
+        changed = !signature(claimService.list(filter)).equals(shownSignature);
+    }
+
+    /** True after a poll that found a change; the page then reloads the list once. */
+    public boolean isChanged() { return changed; }
+
+    private static String signature(List<Claim> list) {
+        StringBuilder sb = new StringBuilder();
+        for (Claim c : list) {
+            sb.append(c.getId()).append(':').append(c.getStatus()).append(':').append(c.getFraudScore()).append(':')
+              .append(Objects.hashCode(c.getFraudReason())).append(':').append(Objects.hashCode(c.getProposal())).append(':')
+              .append(Objects.hashCode(c.getDecisionNote())).append(';');
+        }
+        return sb.toString();
     }
 
     public void submit() {
-        if (Messages.attempt(() -> claimService.submit(policyId, description, amount, incidentDate, vetId), "Claim submitted - the fraud check runs asynchronously, refresh in a moment")) {
+        if (Messages.attempt(() -> claimService.submit(policyId, description, amount, incidentDate, vetId), "Claim submitted - the fraud check runs in the background, the list updates by itself")) {
             description = null;
             amount = null;
             incidentDate = null;
@@ -85,10 +119,10 @@ public class ClaimsBean implements Serializable {
         }
     }
 
-    /** Starts the fraud agent for this one claim; it runs in the background, "Refresh" shows the result. */
+    /** Starts the fraud agent for this one claim; it runs in the background and the page polls until the result is in. */
     public void check(long id) {
         try {
-            Messages.info(agentCheck.start(id) ? "The fraud agent is checking the claim, press Refresh in a moment" : "The clinics are not reachable, so the rule-based check was applied");
+            Messages.info(agentCheck.start(id) ? "The fraud agent is checking the claim, the list updates by itself when it answers" : "The clinics are not reachable, so the rule-based check was applied");
         } catch (RuntimeException e) {
             Throwable root = e;
             while (root.getCause() != null && root.getCause() != root) root = root.getCause();
@@ -172,7 +206,7 @@ public class ClaimsBean implements Serializable {
     }
 
     public boolean canCheck(Claim claim) {
-        return claim.getStatus().isOpen() && !eu.hansolo.duckinsurance.service.ClaimService.CHECKING.equals(claim.getFraudReason()) && isCheckable(policiesById.get(claim.getPolicyId()).getType()) && AgentCheck.enabled();
+        return claim.getStatus().isOpen() && !ClaimService.CHECKING.equals(claim.getFraudReason()) && isCheckable(policiesById.get(claim.getPolicyId()).getType()) && AgentCheck.enabled();
     }
 
     public void approve(long id) {

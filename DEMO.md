@@ -61,7 +61,7 @@ Open **Claims** and file a claim:
 - Incident date: about five days ago
 - Description: *Cut a foot on a broken bottle at the pond edge*
 
-The claim shows **checking...** in the Fraud risk column. Click **Refresh** after a second. A score appears (low, green).
+The claim shows **checking...** in the Fraud risk column. After a second the list updates by itself and a score appears (low, green).
 
 "What happened in that second?" The claim was saved and committed. **Only then** a CDI observer
 (`@Observes(during = AFTER_SUCCESS)`) handed the work to a **virtual-thread executor** (Jakarta Concurrency 3.1),
@@ -144,7 +144,7 @@ Watch the text appear word by word: the page streams the answer while Ollama wri
 
 Needs the DuckClinic running with the demo data (`duck-clinic-patch/`). Open **Claims**: the **Fraud agent** indicator is green when the clinic's MCP server is reachable.
 
-1. Submit a vet-care claim for **Don Quixote** (a wing fracture surgery 30 days ago). It gets a quick rule-based score first. Press **Check** on its row, wait a moment and press **Refresh**: the score rises and the reason says that the clinic has no matching visit.
+1. Submit a vet-care claim for **Don Quixote** (a wing fracture surgery 30 days ago). It gets a quick rule-based score first. Press **Check** on its row and wait: while the agent works the list shows *Waiting for the fraud agent* and updates by itself when the answer is in. The score rises and the reason says that the clinic has no matching visit.
 2. Press **Check** on the claim of **Sir Quacksalot** or **Bill**: low score, the reason names the clinic visit that matches.
 3. Stop the clinic and press **Check** again: the indicator turns red and the claim keeps its rule-based score, with a note that the agent failed.
 
