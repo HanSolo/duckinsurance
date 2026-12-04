@@ -3,11 +3,14 @@
 **Story:** It is a stormy Tuesday at DuckInsurance, a small insurer for ducks. You follow three people
 (an admin, a duck owner and a claims adjuster) and show Jakarta EE 11 at work underneath each step.
 
-Start the app (`docker compose up --build`), open <http://localhost:8080>. Demo accounts: `admin/admin`,
-`customer/customer`, `adjuster/adjuster`. Data is re-created on every restart, so you can always reset.
+## Before you start (5 minutes, do this before the audience arrives)
+
+1. **Start the app:** `docker compose up --build` in the project folder. The first build takes a few minutes. It is ready when the log shows the application as deployed. Open <http://localhost:8081>.
+2. **Sign in:** `admin/admin`, `customer/customer`, `adjuster/adjuster`. Use two browser profiles (or a private window) so you can switch between roles quickly.
+3. **Reset:** data is re-created on every restart (`docker compose restart`), so you can always go back to the start.
 
 The model follows the Duck-Clinic: **owners** have **ducks**, **vets** treat them. A **policy** insures one duck
-(types: Vet care, Duck life, Pond liability, Coop & pond), a **claim** belongs to a policy and may name the treating vet.
+(types: Vet care, Physiotherapy, Duck life, Pond liability, Coop & pond), a **claim** belongs to a policy and may name the treating vet.
 
 ---
 
@@ -56,7 +59,7 @@ Open **Claims** and file a claim:
 - Incident date: about five days ago
 - Description: *Cut a foot on a broken bottle at the pond edge*
 
-The claim shows **checking...** in the Fraud risk column. Click **Refresh** after a second. A score appears (low, green).
+The claim shows **checking...** in the Fraud risk column. Click **Refresh** after a second. A score appears (low, green), with the rule that produced it.
 
 "What happened in that second?" The claim was saved and committed. **Only then** a CDI observer
 (`@Observes(during = AFTER_SUCCESS)`) handed the work to a **virtual-thread executor** (Jakarta Concurrency 3.1),
@@ -82,20 +85,20 @@ Also point at the two historic decisions already in the list: Sir Quacksalot's f
 
 ```bash
 # A customer tries to decide a claim: forbidden
-curl -i -u customer:customer -X POST http://localhost:8080/api/claims/3/decision \
+curl -i -u customer:customer -X POST http://localhost:8081/api/claims/3/decision \
      -H 'Content-Type: application/json' -d '{"approve":true,"note":"sneaky"}'
 
 # A quote for Ducky McDuckface (duck id 6), no side effects
-curl -u customer:customer http://localhost:8080/api/policies/quote \
+curl -u customer:customer http://localhost:8081/api/policies/quote \
      -H 'Content-Type: application/json' \
      -d '{"duckId":6,"type":"LIABILITY","coverageAmount":50000}'
 
 # Ducks of one owner, and the vets
-curl -u customer:customer "http://localhost:8080/api/ducks?ownerId=1"
-curl -u customer:customer http://localhost:8080/api/vets
+curl -u customer:customer "http://localhost:8081/api/ducks?ownerId=1"
+curl -u customer:customer http://localhost:8081/api/vets
 
 # The numbers behind the dashboard
-curl -u admin:admin http://localhost:8080/api/stats
+curl -u admin:admin http://localhost:8081/api/stats
 ```
 
 - First call returns **403** (`@RolesAllowed` on the REST resource). Read a real claim number off the Claims page if needed.
@@ -122,6 +125,9 @@ so an LLM can list ducks, quote a policy or file a claim, with the same roles an
 ---
 
 ## Cheat sheet
+
+The REST API is described at `/openapi` (sidebar: OpenAPI ↗).
+
 
 | Want to show | Where |
 |--------------|-------|

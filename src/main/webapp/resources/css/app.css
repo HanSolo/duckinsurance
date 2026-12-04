@@ -36,14 +36,24 @@ h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-lef
 
 /* layout */
 .shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
-.sidebar { background: rgba(17, 23, 34, 0.85); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; }
+.sidebar { background: rgba(17, 23, 34, 0.85); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .content { padding: 28px 36px 60px; max-width: 1280px; width: 100%; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
 
 .brand { display: flex; gap: 12px; align-items: center; }
 .brand strong { display: block; font-size: 15px; }
 .brand small { color: var(--muted); font-size: 12px; }
-.logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0a0e14; font-size: 16px; }
+.logo { display: block; width: 64px; height: 64px; flex: none; }
+.sidebar .brand { flex-direction: column; text-align: center; gap: 10px; }
+.sidebar .brand .logo { width: 112px; height: 112px; }
+.login-card .brand { flex-direction: column; text-align: center; gap: 12px; }
+.login-card .brand strong { font-size: 20px; }
+.login-card .logo { width: 140px; height: 140px; }
+/* laptop screens: the big stacked logo would push the sidebar footer off screen, so put it next to the name */
+@media (max-height: 920px) {
+    .sidebar .brand { flex-direction: row; text-align: left; gap: 12px; }
+    .sidebar .brand .logo { width: 64px; height: 64px; }
+}
 
 .sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .sidebar nav a { color: var(--muted); padding: 9px 12px; border-radius: 8px; font-weight: 500; }
@@ -140,3 +150,5 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px r
     .two-col { grid-template-columns: 1fr; }
     .content { padding: 20px; }
 }
+
+.btn[disabled] { opacity: .45; cursor: not-allowed; }

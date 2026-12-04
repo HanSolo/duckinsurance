@@ -7,10 +7,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Sign in · DuckInsurance</title>
     <h:outputStylesheet library="css" name="app.css"/>
+    <link rel="icon" type="image/svg+xml" href="#{resource['img:favicon.svg']}"/>
+    <link rel="icon" type="image/png" sizes="32x32" href="#{resource['img:favicon-32.png']}"/>
+    <link rel="apple-touch-icon" href="#{resource['img:apple-touch-icon.png']}"/>
 </h:head>
 <h:body styleClass="login-page">
     <div class="login-card">
-        <div class="brand"><span class="logo">🦆</span><div><strong>DuckInsurance</strong><small>Jakarta EE 11 reference demo</small></div></div>
+        <div class="brand"><h:graphicImage library="img" name="duckinsurance-logo.svg" styleClass="logo" alt="DuckInsurance logo"/><div><strong>DuckInsurance</strong><small>Jakarta EE 11 reference demo</small></div></div>
         <h:form>
             <h:messages styleClass="messages" infoClass="msg info" errorClass="msg error" layout="list"/>
             <label for="username">Username</label>

@@ -24,7 +24,7 @@
                         </h:selectOneMenu>
                     </label>
                     <h:panelGroup rendered="#{claimsBean.adjuster}">
-                        <label>Decision note<h:inputText value="#{claimsBean.note}" p:placeholder="Optional note for approve / reject"/></label>
+                        <label>Decision note<h:inputText id="note" value="#{claimsBean.note}" p:placeholder="Optional note for approve / reject"/></label>
                     </h:panelGroup>
                     <h:commandButton value="Refresh" styleClass="btn ghost">
                         <f:ajax listener="#{claimsBean.load}" render="@form"/>
@@ -41,8 +41,9 @@
                             <td>#{c.description}<h:panelGroup rendered="#{c.decisionNote != null}"><div class="muted note">#{c.decidedBy}: #{c.decisionNote}</div></h:panelGroup></td>
                             <td class="mono"><h:outputText value="#{c.amount}"><f:convertNumber pattern="€#,##0.00"/></h:outputText></td>
                             <td>
-                                <h:panelGroup rendered="#{c.fraudScore != null}"><span class="meter risk-#{c.fraudScore ge 60 ? 'high' : (c.fraudScore ge 30 ? 'mid' : 'low')}"><i style="width: #{c.fraudScore}%"></i></span> <span class="mono">#{c.fraudScore}</span></h:panelGroup>
-                                <h:panelGroup rendered="#{c.fraudScore == null}"><span class="muted">checking…</span></h:panelGroup>
+                                <h:panelGroup rendered="#{c.fraudScore != null}"><span class="meter risk-#{c.fraudScore ge 60 ? 'high' : (c.fraudScore ge 30 ? 'mid' : 'low')}"><i style="width: #{c.fraudScore}%"></i></span> <span class="mono">#{c.fraudScore}</span><h:panelGroup rendered="#{c.fraudReason != null}"><div class="muted note">#{c.fraudReason}</div></h:panelGroup></h:panelGroup>
+                                <h:panelGroup rendered="#{c.fraudScore == null and c.status.open}"><span class="muted">checking…</span></h:panelGroup>
+                                <h:panelGroup rendered="#{c.fraudScore == null and not c.status.open}"><span class="muted">-</span></h:panelGroup>
                             </td>
                             <td><span class="badge #{c.status}">#{c.status}</span></td>
                             <td class="right nowrap">

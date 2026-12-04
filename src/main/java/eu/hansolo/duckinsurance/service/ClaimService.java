@@ -94,7 +94,7 @@ public class ClaimService {
         return saved;
     }
 
-    /** Runs on a virtual thread, started after the submitting transaction committed. */
+    /** Runs on a virtual thread, started after the submitting transaction committed: fixed rules give the score, a new claim moves to review. */
     @Audited
     public void runFraudCheck(long id) {
         Claim claim = get(id);
@@ -103,13 +103,23 @@ public class ClaimService {
         int ratio = claim.getAmount().multiply(BigDecimal.valueOf(100)).divide(coverage, 0, RoundingMode.HALF_UP).intValue();
         int shortText = claim.getDescription().length() < 25 ? 25 : 0;
         claim.setFraudScore(Math.min(100, ratio + shortText));
+        claim.setFraudReason("[rules] The amount is " + ratio + "% of the coverage" + (shortText > 0 ? " and the description is very short" : "") + ".");
         claim.setStatus(ClaimStatus.UNDER_REVIEW);
         claims.save(claim);
         publish(id, ClaimStatus.SUBMITTED, ClaimStatus.UNDER_REVIEW);
     }
 
+    /** The caller, or "system" on background threads, where some runtimes throw instead of returning null. */
+    private String caller() {
+        try {
+            return securityContext.getCallerPrincipal() == null ? "system" : securityContext.getCallerPrincipal().getName();
+        } catch (RuntimeException e) {
+            return "system";
+        }
+    }
+
     private void publish(Long id, ClaimStatus from, ClaimStatus to) {
-        String actor = securityContext.getCallerPrincipal() == null ? "system" : securityContext.getCallerPrincipal().getName();
+        String actor = caller();
         ClaimEvent event = new ClaimEvent(id, from, to, actor);
         events.fire(event);
         events.fireAsync(event);

@@ -24,6 +24,13 @@
             <version>${jakartaee.version}</version>
             <scope>provided</scope>
         </dependency>
+        <!-- Annotations only: Payara serves the generated document at /openapi -->
+        <dependency>
+            <groupId>org.eclipse.microprofile.openapi</groupId>
+            <artifactId>microprofile-openapi-api</artifactId>
+            <version>4.0.2</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 
     <build>

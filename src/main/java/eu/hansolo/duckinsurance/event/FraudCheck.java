@@ -9,9 +9,15 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 import jakarta.inject.Inject;
 
-/** Reacts to new claims only after the surrounding transaction has committed. */
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Reacts to new claims only after the surrounding transaction has committed and gives them the rule-based fraud check.
+ */
 @ApplicationScoped
 public class FraudCheck {
+    private static final Logger LOG = Logger.getLogger(FraudCheck.class.getName());
 
     @Resource(lookup = "java:app/concurrent/VirtualExecutor")
     private ManagedExecutorService executor;
@@ -27,6 +33,9 @@ public class FraudCheck {
                 claims.runFraudCheck(event.claimId());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                // an exception in a submitted task would otherwise disappear without a trace
+                LOG.log(Level.SEVERE, "Rule-based fraud check failed for claim " + event.claimId(), e);
             }
         });
     }

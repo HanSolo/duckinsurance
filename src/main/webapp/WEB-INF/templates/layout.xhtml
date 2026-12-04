@@ -11,11 +11,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title><ui:insert name="title">DuckInsurance</ui:insert> · DuckInsurance</title>
     <h:outputStylesheet library="css" name="app.css"/>
+    <link rel="icon" type="image/svg+xml" href="#{resource['img:favicon.svg']}"/>
+    <link rel="icon" type="image/png" sizes="32x32" href="#{resource['img:favicon-32.png']}"/>
+    <link rel="apple-touch-icon" href="#{resource['img:apple-touch-icon.png']}"/>
 </h:head>
 <h:body>
     <div class="shell">
         <aside class="sidebar">
-            <div class="brand"><span class="logo">🦆</span><div><strong>DuckInsurance</strong><small>Jakarta EE 11 reference demo</small></div></div>
+            <div class="brand"><h:graphicImage library="img" name="duckinsurance-logo.svg" styleClass="logo" alt="DuckInsurance logo"/><div><strong>DuckInsurance</strong><small>Jakarta EE 11 reference demo</small></div></div>
             <nav>
                 <h:link outcome="/app/dashboard" value="Dashboard"/>
                 <h:link outcome="/app/customers" value="Owners"/>
@@ -23,7 +26,7 @@
                 <h:link outcome="/app/policies" value="Policies"/>
                 <h:link outcome="/app/claims" value="Claims"/>
                 <h:link outcome="/app/vets" value="Vets"/>
-                <a href="#{facesContext.externalContext.requestContextPath}/api/stats" target="_blank">REST API ↗</a>
+                <a href="#{facesContext.externalContext.requestContextPath}/openapi" target="_blank">OpenAPI ↗</a>
             </nav>
             <div class="sidebar-foot">
                 <div class="who">
