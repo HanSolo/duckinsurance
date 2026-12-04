@@ -67,22 +67,22 @@ public class DataSeeder {
         Duck admiralBeak = ducks.create(new Duck("Admiral Beak", DuckBreed.MALLARD, today.minusYears(4), samuel.getId()));
         Duck puddles = ducks.create(new Duck("Puddles", DuckBreed.PEKIN, today.minusYears(1), samuel.getId()));
 
-        Policy sirQuacksalotVet = policies.issue(sirQuacksalot.getId(), PolicyType.VET_CARE, new BigDecimal("5000"), today.minusDays(200));
-        policies.issue(duchess.getId(), PolicyType.COOP, new BigDecimal("20000"), today.minusDays(90));
-        policies.issue(waddles.getId(), PolicyType.LIFE, new BigDecimal("2000"), today.minusDays(300));
-        Policy billVet = policies.issue(bill.getId(), PolicyType.VET_CARE, new BigDecimal("4000"), today.minusDays(45));
-        Policy quixoteVet = policies.issue(donQuixote.getId(), PolicyType.VET_CARE, new BigDecimal("8000"), today.minusDays(150));
-        Policy sirQuacksalotPhysio = policies.issue(sirQuacksalot.getId(), PolicyType.PHYSIO, new BigDecimal("2500"), today.minusDays(100));
-        Policy duchessPhysio = policies.issue(duchess.getId(), PolicyType.PHYSIO, new BigDecimal("3000"), today.minusDays(100));
-        Policy duckyLiability = policies.issue(duckyMcDuckface.getId(), PolicyType.LIABILITY, new BigDecimal("50000"), today.minusDays(20));
-        Policy admiralCoop = policies.issue(admiralBeak.getId(), PolicyType.COOP, new BigDecimal("15000"), today.minusDays(60));
-        policies.issue(puddles.getId(), PolicyType.LIFE, new BigDecimal("1500"), today.minusDays(60));
-        // Planted cases for the fraud agent of workshop step 3 (the DuckClinic's DataInitializer is written to match)
-        Policy waddlesVet = policies.issue(waddles.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(120));
-        Policy admiralVet = policies.issue(admiralBeak.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(18));
-        Policy puddlesVet = policies.issue(puddles.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(14));
-        // Case for the weather check of workshop step 3: Lena lives in Vienna
-        Policy duckyVet = policies.issue(duckyMcDuckface.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(200));
+        Policy sirQuacksalotVet = policies.issueForSeeding(sirQuacksalot.getId(), PolicyType.VET_CARE, new BigDecimal("5000"), today.minusDays(200));
+        policies.issueForSeeding(duchess.getId(), PolicyType.COOP, new BigDecimal("20000"), today.minusDays(90));
+        policies.issueForSeeding(waddles.getId(), PolicyType.LIFE, new BigDecimal("2000"), today.minusDays(300));
+        Policy billVet = policies.issueForSeeding(bill.getId(), PolicyType.VET_CARE, new BigDecimal("4000"), today.minusDays(45));
+        Policy quixoteVet = policies.issueForSeeding(donQuixote.getId(), PolicyType.VET_CARE, new BigDecimal("8000"), today.minusDays(150));
+        Policy sirQuacksalotPhysio = policies.issueForSeeding(sirQuacksalot.getId(), PolicyType.PHYSIO, new BigDecimal("2500"), today.minusDays(100));
+        Policy duchessPhysio = policies.issueForSeeding(duchess.getId(), PolicyType.PHYSIO, new BigDecimal("3000"), today.minusDays(100));
+        Policy duckyLiability = policies.issueForSeeding(duckyMcDuckface.getId(), PolicyType.LIABILITY, new BigDecimal("50000"), today.minusDays(20));
+        Policy admiralCoop = policies.issueForSeeding(admiralBeak.getId(), PolicyType.COOP, new BigDecimal("15000"), today.minusDays(60));
+        policies.issueForSeeding(puddles.getId(), PolicyType.LIFE, new BigDecimal("1500"), today.minusDays(60));
+        // Cases for the fraud agent's pattern recognition (the DuckClinic's DataInitializer is written to match)
+        Policy waddlesVet = policies.issueForSeeding(waddles.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(120));
+        Policy admiralVet = policies.issueForSeeding(admiralBeak.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(18));
+        Policy puddlesVet = policies.issueForSeeding(puddles.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(14));
+        // Case for the weather check (public weather MCP server): Lena lives in Vienna
+        Policy duckyVet = policies.issueForSeeding(duckyMcDuckface.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(200));
 
         Claim hook = claimService.submit(sirQuacksalotVet.getId(), "Sir Quacksalot swallowed a fishing hook, emergency surgery and X-rays", new BigDecimal("1800"), today.minusDays(40), dewey.getId());
         Claim pipe = claimService.submit(admiralCoop.getId(), "Burst pipe flooded the coop and the pump house of the duck pond", new BigDecimal("6500"), today.minusDays(25), null);
@@ -102,8 +102,8 @@ public class DataSeeder {
         claimService.submit(admiralVet.getId(), "Emergency surgery after a fox attack, wing and crop repair", new BigDecimal("1900"), today.minusDays(7), null);
         claimService.submit(puddlesVet.getId(), "Emergency surgery after a fox attack, wing and crop repair with X-rays", new BigDecimal("1950"), today.minusDays(5), null);
 
-        // Blames the weather: in workshop step 3 the fraud agent asks a public weather MCP server what the weather in Vienna really was on that day.
-        // Hail needs a thunderstorm, which is rare, so on almost every day the weather contradicts the claim. The DuckClinic has no record of Ducky either.
+        // Blames the weather: the fraud agent asks a public weather MCP server what the weather in Vienna really was on that day. Hail needs a thunderstorm, which is rare,
+        // so on almost every demo day the weather contradicts the claim (see README, "Weather check"). The DuckClinic has no record of Ducky either.
         claimService.submit(duckyVet.getId(), "Hailstorm at the pond: hail stones bruised the left wing and cracked the bill, X-ray and wound care", new BigDecimal("780"), today.minusDays(12), null);
 
         // Two historic decisions, written directly so that seeding does not depend on the caller's role
