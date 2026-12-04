@@ -67,22 +67,22 @@ public class DataSeeder {
         Duck admiralBeak = ducks.create(new Duck("Admiral Beak", DuckBreed.MALLARD, today.minusYears(4), samuel.getId()));
         Duck puddles = ducks.create(new Duck("Puddles", DuckBreed.PEKIN, today.minusYears(1), samuel.getId()));
 
-        Policy sirQuacksalotVet = policies.issue(sirQuacksalot.getId(), PolicyType.VET_CARE, new BigDecimal("5000"), today.minusDays(200));
-        policies.issue(duchess.getId(), PolicyType.COOP, new BigDecimal("20000"), today.minusDays(90));
-        policies.issue(waddles.getId(), PolicyType.LIFE, new BigDecimal("2000"), today.minusDays(300));
-        Policy billVet = policies.issue(bill.getId(), PolicyType.VET_CARE, new BigDecimal("4000"), today.minusDays(45));
-        Policy quixoteVet = policies.issue(donQuixote.getId(), PolicyType.VET_CARE, new BigDecimal("8000"), today.minusDays(150));
-        Policy sirQuacksalotPhysio = policies.issue(sirQuacksalot.getId(), PolicyType.PHYSIO, new BigDecimal("2500"), today.minusDays(100));
-        Policy duchessPhysio = policies.issue(duchess.getId(), PolicyType.PHYSIO, new BigDecimal("3000"), today.minusDays(100));
-        Policy duckyLiability = policies.issue(duckyMcDuckface.getId(), PolicyType.LIABILITY, new BigDecimal("50000"), today.minusDays(20));
-        Policy admiralCoop = policies.issue(admiralBeak.getId(), PolicyType.COOP, new BigDecimal("15000"), today.minusDays(60));
-        policies.issue(puddles.getId(), PolicyType.LIFE, new BigDecimal("1500"), today.minusDays(60));
+        Policy sirQuacksalotVet = policies.issueForSeeding(sirQuacksalot.getId(), PolicyType.VET_CARE, new BigDecimal("5000"), today.minusDays(200));
+        policies.issueForSeeding(duchess.getId(), PolicyType.COOP, new BigDecimal("20000"), today.minusDays(90));
+        policies.issueForSeeding(waddles.getId(), PolicyType.LIFE, new BigDecimal("2000"), today.minusDays(300));
+        Policy billVet = policies.issueForSeeding(bill.getId(), PolicyType.VET_CARE, new BigDecimal("4000"), today.minusDays(45));
+        Policy quixoteVet = policies.issueForSeeding(donQuixote.getId(), PolicyType.VET_CARE, new BigDecimal("8000"), today.minusDays(150));
+        Policy sirQuacksalotPhysio = policies.issueForSeeding(sirQuacksalot.getId(), PolicyType.PHYSIO, new BigDecimal("2500"), today.minusDays(100));
+        Policy duchessPhysio = policies.issueForSeeding(duchess.getId(), PolicyType.PHYSIO, new BigDecimal("3000"), today.minusDays(100));
+        Policy duckyLiability = policies.issueForSeeding(duckyMcDuckface.getId(), PolicyType.LIABILITY, new BigDecimal("50000"), today.minusDays(20));
+        Policy admiralCoop = policies.issueForSeeding(admiralBeak.getId(), PolicyType.COOP, new BigDecimal("15000"), today.minusDays(60));
+        policies.issueForSeeding(puddles.getId(), PolicyType.LIFE, new BigDecimal("1500"), today.minusDays(60));
         // Cases for the fraud agent's pattern recognition (the DuckClinic's DataInitializer is written to match)
-        Policy waddlesVet = policies.issue(waddles.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(120));
-        Policy admiralVet = policies.issue(admiralBeak.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(18));
-        Policy puddlesVet = policies.issue(puddles.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(14));
+        Policy waddlesVet = policies.issueForSeeding(waddles.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(120));
+        Policy admiralVet = policies.issueForSeeding(admiralBeak.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(18));
+        Policy puddlesVet = policies.issueForSeeding(puddles.getId(), PolicyType.VET_CARE, new BigDecimal("2000"), today.minusDays(14));
         // Case for the weather check (public weather MCP server): Lena lives in Vienna
-        Policy duckyVet = policies.issue(duckyMcDuckface.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(200));
+        Policy duckyVet = policies.issueForSeeding(duckyMcDuckface.getId(), PolicyType.VET_CARE, new BigDecimal("3000"), today.minusDays(200));
 
         Claim hook = claimService.submit(sirQuacksalotVet.getId(), "Sir Quacksalot swallowed a fishing hook, emergency surgery and X-rays", new BigDecimal("1800"), today.minusDays(40), dewey.getId());
         Claim pipe = claimService.submit(admiralCoop.getId(), "Burst pipe flooded the coop and the pump house of the duck pond", new BigDecimal("6500"), today.minusDays(25), null);

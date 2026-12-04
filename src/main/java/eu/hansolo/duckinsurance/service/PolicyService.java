@@ -10,6 +10,7 @@ import eu.hansolo.duckinsurance.domain.PolicyType;
 import eu.hansolo.duckinsurance.repo.Policies;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.security.enterprise.SecurityContext;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
@@ -30,6 +31,8 @@ public class PolicyService {
     private CustomerService   customers;
     @Inject
     private PremiumCalculator calculator;
+    @Inject
+    private SecurityContext   securityContext;
 
 
     public List<Policy> list() {
@@ -48,8 +51,28 @@ public class PolicyService {
         return calculator.annualPremium(type, coverage, ducks.get(duckId));
     }
 
+    /**
+     * Issues a policy. Only admins may do this, whichever way the call comes in: the Policies page, the REST API or the MCP tool issue_policy.
+     * The check is here and not only in @RolesAllowed on the REST resource, because the MCP tool calls this service directly.
+     */
     @Audited
     public Policy issue(long duckId, PolicyType type, BigDecimal coverage, LocalDate start) {
+        requireAdmin("issue policies");
+        return create(duckId, type, coverage, start);
+    }
+
+    /** For the DataSeeder only: it runs at startup without a logged-in caller, so it cannot pass the admin check. */
+    @Audited
+    public Policy issueForSeeding(long duckId, PolicyType type, BigDecimal coverage, LocalDate start) {
+        return create(duckId, type, coverage, start);
+    }
+
+    /** Refuses callers who are not admins, before anything is read or written. Also called by the MCP tool before it asks the user to confirm. */
+    public void requireAdmin(String what) {
+        if (!securityContext.isCallerInRole("ADMIN")) throw DomainException.forbidden("Only admins can " + what);
+    }
+
+    private Policy create(long duckId, PolicyType type, BigDecimal coverage, LocalDate start) {
         Duck duck = ducks.get(duckId);
         Customer owner = customers.get(duck.getOwnerId());
         if (owner.getAge() < 18) throw DomainException.conflict("Owners under 18 cannot hold a policy. Please ask a grown-up duck owner");
@@ -67,6 +90,7 @@ public class PolicyService {
 
     @Audited
     public Policy cancel(long id) {
+        requireAdmin("cancel policies");
         Policy policy = get(id);
         if (policy.getStatus() != PolicyStatus.ACTIVE) throw DomainException.conflict("Only active policies can be cancelled");
         policy.setStatus(PolicyStatus.CANCELLED);
