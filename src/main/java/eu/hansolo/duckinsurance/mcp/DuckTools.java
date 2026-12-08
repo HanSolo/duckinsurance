@@ -28,6 +28,7 @@ import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.security.enterprise.SecurityContext;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -37,6 +38,7 @@ import java.util.Optional;
 /**
  * The DuckInsurance services as MCP tools. The tools call the same CDI services as the REST resources and the Faces beans, in the same process.
  * The endpoint (/api/mcp) is protected by the application's own login, so roles still apply: only an adjuster or admin can decide a claim.
+ * Every tool first calls {@link #requireUser()}: the same roles as the REST API (ADMIN, ADJUSTER, CUSTOMER). The clinics' agents (role AGENT) only get the partner tools (see PartnerTools).
  */
 @ApplicationScoped
 public class DuckTools {
@@ -91,35 +93,43 @@ public class DuckTools {
     private StatsService    stats;
     @Inject
     private McpRequestStates states;
+    @Inject
+    private SecurityContext  security;
 
 
     @McpTool(name = "search_owners", description = "Searches duck owners by name or e-mail. Without a query it lists all owners.", readOnlyHint = McpTool.Hint.TRUE)
     public Owners searchOwners(@McpParam(description = "Part of a name or e-mail address") Optional<String> query) {
+        requireUser();
         return new Owners(customers.list(query.orElse(null)).stream().map(DuckTools::view).toList());
     }
 
     @McpTool(name = "list_ducks", description = "Lists ducks with breed, age and owner. Optionally only the ducks of one owner.", readOnlyHint = McpTool.Hint.TRUE)
     public Ducks listDucks(@McpParam(description = "Owner id, see search_owners") Optional<Long> ownerId) {
+        requireUser();
         return new Ducks(ducks.list(ownerId.orElse(null)).stream().map(DuckTools::view).toList());
     }
 
     @McpTool(name = "list_vets", description = "Lists the duck vets with specialty and city.", readOnlyHint = McpTool.Hint.TRUE)
     public Vets listVets() {
+        requireUser();
         return new Vets(vets.list().stream().map(DuckTools::view).toList());
     }
 
     @McpTool(name = "list_policies", description = "Lists insurance policies. Optionally only the policies of one duck.", readOnlyHint = McpTool.Hint.TRUE)
     public Policies listPolicies(@McpParam(description = "Duck id, see list_ducks") Optional<Long> duckId) {
+        requireUser();
         return new Policies(policies.list().stream().filter(p -> duckId.isEmpty() || duckId.get().equals(p.getDuckId())).map(DuckTools::view).toList());
     }
 
     @McpTool(name = "quote_policy", description = "Calculates the yearly premium for a policy without issuing it. The premium depends on the policy type, the coverage, the breed and the age of the duck.", readOnlyHint = McpTool.Hint.TRUE)
     public QuoteView quotePolicy(@McpParam(description = "Duck id") long duckId, @McpParam(description = "Policy type: VET_CARE, PHYSIO, LIFE, LIABILITY or COOP") PolicyType type, @McpParam(description = "Coverage amount in euro") double coverage) {
+        requireUser();
         return new QuoteView(duckId, type.name(), coverage, policies.quote(duckId, type, BigDecimal.valueOf(coverage)).doubleValue());
     }
 
     @McpTool(name = "issue_policy", description = "Issues a new one-year policy for a duck. Only admins may do this. Owners under 18 cannot hold a policy. Changes data: the user is asked to confirm first, only call it when the user asked for it.", destructiveHint = McpTool.Hint.FALSE)
     public ToolResult issuePolicy(@McpParam(description = "Duck id") long duckId, @McpParam(description = "Policy type: VET_CARE, PHYSIO, LIFE, LIABILITY or COOP") PolicyType type, @McpParam(description = "Coverage amount in euro") double coverage, @McpParam(description = "Start date, ISO format 2026-11-24. Default is today") Optional<LocalDate> startDate, ToolCall call) {
+        requireUser();
         policies.requireAdmin("issue policies");   // refuse before the user is asked to confirm; PolicyService.issue checks again
         LocalDate start = startDate.orElseGet(LocalDate::now);
         ToolResult ask = confirm(call, "issue_policy", duckId + "|" + type + "|" + coverage + "|" + start, "Issue a " + type + " policy with " + (long) coverage + " euro coverage for duck " + duckId + "?");
@@ -129,11 +139,13 @@ public class DuckTools {
 
     @McpTool(name = "list_claims", description = "Lists insurance claims, newest first. Optionally only claims with one status.", readOnlyHint = McpTool.Hint.TRUE)
     public Claims listClaims(@McpParam(description = "SUBMITTED, UNDER_REVIEW, APPROVED or REJECTED") Optional<ClaimStatus> status) {
+        requireUser();
         return new Claims(claims.list(status.orElse(null)).stream().map(DuckTools::view).toList());
     }
 
     @McpTool(name = "submit_claim", description = "Files a claim against an active policy. A fraud check runs afterwards and moves the claim to UNDER_REVIEW. Changes data: the user is asked to confirm first, only call it when the user asked for it.", destructiveHint = McpTool.Hint.FALSE)
     public ToolResult submitClaim(@McpParam(description = "Policy id, see list_policies") long policyId, @McpParam(description = "What happened, at least 10 characters") String description, @McpParam(description = "Claimed amount in euro, not above the coverage") double amount, @McpParam(description = "Date of the incident, ISO format 2026-11-24, within the policy period") LocalDate incidentDate, @McpParam(description = "Id of the vet who treated the duck, see list_vets") Optional<Long> vetId, ToolCall call) {
+        requireUser();
         if (description == null || description.strip().length() < 10) throw new ToolExecutionException("The description needs at least 10 characters");
         // The free text is part of what is confirmed (it is in the signed state) but not of the message: texts that look like secrets are refused in elicitation messages
         ToolResult ask = confirm(call, "submit_claim", policyId + "|" + description.strip() + "|" + amount + "|" + incidentDate + "|" + vetId.orElse(null), "File a claim of " + (long) amount + " euro against policy " + policyId + "?");
@@ -143,6 +155,7 @@ public class DuckTools {
 
     @McpTool(name = "decide_claim", description = "Approves or rejects an open claim. Only adjusters and admins may do this. Changes data: the user is asked to confirm first, only call it when the user asked for it.", destructiveHint = McpTool.Hint.TRUE)
     public ToolResult decideClaim(@McpParam(description = "Claim id") long claimId, @McpParam(description = "true to approve, false to reject") boolean approve, @McpParam(description = "Reason for the decision") Optional<String> note, ToolCall call) {
+        requireUser();
         ToolResult ask = confirm(call, "decide_claim", claimId + "|" + approve + "|" + note.orElse(""), (approve ? "Approve" : "Reject") + " claim " + claimId + "?");
         if (ask != null) return ask;
         return done(json(view(claims.decide(claimId, approve, note.orElse(null)))));
@@ -150,8 +163,17 @@ public class DuckTools {
 
     @McpTool(name = "get_stats", description = "Shows the business numbers: owners, ducks, active policies, yearly premium volume and open claims.", readOnlyHint = McpTool.Hint.TRUE)
     public StatsView getStats() {
+        requireUser();
         StatsService.Stats s = stats.current();
         return new StatsView(s.owners(), s.ducks(), s.activePolicies(), s.annualPremium().doubleValue(), s.openClaims());
+    }
+
+    /**
+     * The back-office tools are for people: the roles that the REST resources allow with @RolesAllowed({"ADMIN", "ADJUSTER", "CUSTOMER"}). A partner agent (role AGENT, see AgentAccess) is refused,
+     * because /api/* only requires a login and @RolesAllowed on the REST resources does not protect the tools. Checked before anything else, also before a confirmation is asked.
+     */
+    private void requireUser() {
+        if (!security.isCallerInRole("ADMIN") && !security.isCallerInRole("ADJUSTER") && !security.isCallerInRole("CUSTOMER")) throw new ToolExecutionException("Partner agents may only use the partner tools");
     }
 
     /**

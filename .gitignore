@@ -4,3 +4,4 @@ target/
 .vscode/
 
 llm.env
+.DS_Store
